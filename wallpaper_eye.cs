@@ -22,12 +22,12 @@ class CrimsonEyeNativeWallpaper : Form
     struct POINT { public int X; public int Y; }
 
     private const string RAMP_RAW = " .'`^,:;i!l><~+-_?][}{1)(|/tfjrxnvczXJCLQ0OZmwq*#MW&8%B@$";
-    private const int ASCII_DETAIL = 260;
+    private const int ASCII_DETAIL = 155;
     private const float EYE_SIZE = 0.72f;
     private const float MOUSE_SENS = 1.0f;
     private const float BLINK_SPEED = 0.55f;
     private const float BLINK_INTERVAL = 8.0f;
-    private const float ACCENT_R = 0.62f, ACCENT_G = 0.08f, ACCENT_B = 0.10f;
+    private const float ACCENT_R = 0.78f, ACCENT_G = 0.08f, ACCENT_B = 0.10f;
 
     private const int PAL_GRAY = 16;
     private const int PAL_ACC = 16;
@@ -82,7 +82,7 @@ class CrimsonEyeNativeWallpaper : Form
         prevTime = 0.0;
 
         Timer timer = new Timer();
-        timer.Interval = 16;
+        timer.Interval = 33; // ~30 FPS for low CPU usage
         timer.Tick += (s, e) =>
         {
             StepAndRender();
@@ -90,6 +90,17 @@ class CrimsonEyeNativeWallpaper : Form
         };
         timer.Start();
     }
+
+    private static float Pow3(float x) { return x * x * x; }
+    private static float Pow4(float x) { float x2 = x * x; return x2 * x2; }
+    private static float Pow6(float x) { float x3 = x * x * x; return x3 * x3; }
+    private static float Pow7(float x) { float x2 = x * x; float x4 = x2 * x2; return x4 * x2 * x; }
+    private static float Pow8(float x) { float x2 = x * x; float x4 = x2 * x2; return x4 * x4; }
+    private static float Pow9(float x) { float x2 = x * x; float x4 = x2 * x2; return x4 * x4 * x; }
+    private static float Pow10(float x) { float x2 = x * x; float x4 = x2 * x2; return x4 * x4 * x2; }
+    private static float Pow11(float x) { float x2 = x * x; float x4 = x2 * x2; return x4 * x4 * x2 * x; }
+    private static float Pow12(float x) { float x3 = x * x * x; float x6 = x3 * x3; return x6 * x6; }
+    private static float Pow14(float x) { float x2 = x * x; float x4 = x2 * x2; float x8 = x4 * x4; return x8 * x4 * x2; }
 
     private static float HashNoise(float x, float y, float s)
     {
@@ -129,10 +140,10 @@ class CrimsonEyeNativeWallpaper : Form
                 float n3 = HashNoise(u * 29.0f, v * 29.0f, 7.1f);
                 float fbm = 0.52f * n1 + 0.32f * n2 + 0.16f * n3;
 
-                float rays =
-                    0.48f * (float)Math.Pow(Math.Abs(Math.Sin(ang * 8.0 + n1 * 1.4)), 3.0) +
-                    0.36f * (float)Math.Pow(Math.Abs(Math.Cos(ang * 15.0 - rad * 18.0)), 4.0) +
-                    0.28f * (float)Math.Pow(Math.Abs(Math.Sin(ang * 27.0 + Math.Sin(rad * 22.0) * 1.8)), 2.0);
+                float r1 = (float)Math.Abs(Math.Sin(ang * 8.0 + n1 * 1.4));
+                float r2 = (float)Math.Abs(Math.Cos(ang * 15.0 - rad * 18.0));
+                float r3 = (float)Math.Abs(Math.Sin(ang * 27.0 + Math.Sin(rad * 22.0) * 1.8));
+                float rays = 0.48f * Pow3(r1) + 0.36f * Pow4(r2) + 0.28f * (r3 * r3);
 
                 float dMid = rad - 0.17f;
                 float irisPatch = Math.Max(0f, Math.Min(1f, 0.28f + 0.52f * fbm + 0.42f * rays - 0.38f * (float)Math.Exp(-(dMid * dMid) / 0.008)));
@@ -256,7 +267,7 @@ class CrimsonEyeNativeWallpaper : Form
         {
             g.Clear(Color.FromArgb(3, 3, 4));
             g.TextRenderingHint = TextRenderingHint.SingleBitPerPixelGridFit;
-            float fontSize = Math.Max(6f, cellH * 0.82f);
+            float fontSize = Math.Max(8f, cellH * 0.92f);
             using (Font font = new Font("Consolas", fontSize, FontStyle.Bold, GraphicsUnit.Pixel))
             {
                 for (int p = 0; p < PAL_TOTAL; p++)
@@ -478,9 +489,9 @@ class CrimsonEyeNativeWallpaper : Form
 
                     if (rad >= irisOuter)
                     {
-                        float mainVeins = (float)Math.Pow(Math.Abs(Math.Sin(ang * 15.0 + Math.Sin(rad * 24.0) * 2.3)), 10.0);
-                        float microVeins = 0.55f * (float)Math.Pow(Math.Abs(Math.Sin(ang * 31.0 - Math.Cos(rad * 36.0) * 1.9)), 12.0);
-                        float veins = Math.Min(1.0f, (mainVeins + microVeins) * Smoothstep(irisOuter, irisOuter + 0.18f, rad));
+                        float mv = (float)Math.Abs(Math.Sin(ang * 15.0 + Math.Sin(rad * 24.0) * 2.3));
+                        float micv = (float)Math.Abs(Math.Sin(ang * 31.0 - Math.Cos(rad * 36.0) * 1.9));
+                        float veins = Math.Min(1.0f, (Pow10(mv) + 0.55f * Pow12(micv)) * Smoothstep(irisOuter, irisOuter + 0.18f, rad));
 
                         float splat = HashNoise(uIris * 28.0f, vIris * 28.0f, 3.1f);
                         bool scratch = (Math.Abs(Math.Sin(vIris * 120.0 + Math.Cos(uIris * 18.0))) > 0.965) && (splat > 0.60f);
@@ -521,11 +532,11 @@ class CrimsonEyeNativeWallpaper : Form
                         SampleTexBilinear(0.50f + (float)Math.Cos(ang) * radW, 0.50f + (float)Math.Sin(ang) * radW, out sr, out sg, out sb);
                         float refLum = 0.30f * sr + 0.59f * sg + 0.11f * sb;
 
-                        float shard =
-                            (float)Math.Pow(Math.Abs(Math.Sin(ang * 7.0 + 0.35)), 11.0) * 0.82f +
-                            (float)Math.Pow(Math.Abs(Math.Cos(ang * 15.0 - 0.8)), 14.0) * 0.68f +
-                            (float)Math.Pow(Math.Abs(Math.Sin(ang * 29.0 + rad * 24.0)), 7.0) * 0.52f +
-                            (float)Math.Pow(Math.Abs(Math.Cos(ang * 54.0 - rad * 18.0)), 9.0) * 0.32f;
+                        float sh1 = (float)Math.Abs(Math.Sin(ang * 7.0 + 0.35));
+                        float sh2 = (float)Math.Abs(Math.Cos(ang * 15.0 - 0.8));
+                        float sh3 = (float)Math.Abs(Math.Sin(ang * 29.0 + rad * 24.0));
+                        float sh4 = (float)Math.Abs(Math.Cos(ang * 54.0 - rad * 18.0));
+                        float shard = Pow11(sh1) * 0.82f + Pow14(sh2) * 0.68f + Pow7(sh3) * 0.52f + Pow9(sh4) * 0.32f;
 
                         float dCol = rad - (pupilR + 0.045f);
                         float collarette = (float)Math.Exp(-(dCol * dCol) / 0.00055) * (0.45f + 0.55f * (float)Math.Sin(ang * 22.0 + rad * 40.0));
@@ -534,9 +545,9 @@ class CrimsonEyeNativeWallpaper : Form
                         float rimF = (float)Math.Exp(-(dRim * dRim) / 0.0018) * (0.45f + 0.85f * HashNoise((float)ang * 6.0f, rad * 26.0f, 1.7f));
 
                         float iWhite = Math.Min(1.0f, (refLum > 0.39f ? 0.90f : 0.0f) + shard * 0.78f + rimF * 0.85f + collarette * 0.40f);
-                        float spokes =
-                            (float)Math.Pow(Math.Abs(Math.Sin(ang * 9.0 + 0.25)), 6.0) * 0.72f +
-                            (float)Math.Pow(Math.Abs(Math.Cos(ang * 17.0 - 0.6)), 8.0) * 0.45f;
+                        float sp1 = (float)Math.Abs(Math.Sin(ang * 9.0 + 0.25));
+                        float sp2 = (float)Math.Abs(Math.Cos(ang * 17.0 - 0.6));
+                        float spokes = Pow6(sp1) * 0.72f + Pow8(sp2) * 0.45f;
                         float innerSpokeMask = Smoothstep(irisOuter - 0.02f, pupilR + 0.03f, rad);
                         float iFib = 0.36f + 0.64f * (float)Math.Abs(Math.Sin(ang * 42.0 + Math.Sin(rad * 34.0) * 1.8));
                         float iAcc = Math.Min(0.95f, (0.38f + 0.48f * sr + 0.32f * iFib + spokes * innerSpokeMask * 0.55f) * (1.0f + 0.28f * threat));
