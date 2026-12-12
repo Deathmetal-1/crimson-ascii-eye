@@ -102,7 +102,7 @@ You can also import `index.html` into:
 Creates an isolated `.venv`, installs dependencies from `requirements.txt`, and links the `crimsoneye` command into `~/.local/bin`:
 
 ```bash
-git clone https://github.com/<your-username>/crimson-ascii-eye.git
+git clone https://github.com/KshitijBinoj01/crimson-ascii-eye.git
 cd crimson-ascii-eye
 ./install.sh
 ```
