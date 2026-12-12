@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "crimson-ascii-eye"
+version = "1.0.0"
+description = "Interactive Crimson ASCII Eye for Kitty terminal"
+readme = "README.md"
+requires-python = ">=3.9"
+dynamic = ["dependencies"]
+
+[tool.setuptools]
+py-modules = [
+    "crimson_eye",
+    "terminal_crimson_eye",
+    "terminal_crimson_eye_palette",
+    "crimsoneye_cli",
+]
+
+[tool.setuptools.dynamic]
+dependencies = { file = ["requirements.txt"] }
+
+[project.scripts]
+crimsoneye = "crimsoneye_cli:main"
