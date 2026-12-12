@@ -1,5 +1,5 @@
 """
-Crimson ASCII Eye — Kitty terminal edition.
+Crimson ASCII Eye — Kitty terminal edition (crimson red).
 
 Put this file beside the repository's original crimson_eye.py and run:
     python terminal_crimson_eye.py
@@ -10,13 +10,14 @@ Kitty mouse tracking:
     - Left click triggers the original blink/focus reaction.
 
 Controls:
-    Mouse move       : eye follows cursor
-    Left click       : blink + focus/glitch reaction
-    Space            : manual blink
+    Mouse            : look around
+    Left Click       : blink & focus glitch pulse
+    Space            : blink
     G                : glitch pulse
-    Q / Esc          : quit
+    Esc / Ctrl+C     : quit
 
-Requires NumPy. Uses the original CrimsonEyeEngine; no Pygame window is opened.
+The eye fills the terminal viewport. Requires NumPy and the original
+CrimsonEyeEngine; no Pygame window is opened.
 """
 
 from __future__ import annotations
@@ -39,6 +40,8 @@ HIDE_CURSOR = "\x1b[?25l"
 SHOW_CURSOR = "\x1b[?25h"
 CLEAR_SCREEN = "\x1b[2J"
 HOME = "\x1b[H"
+DISABLE_AUTOWRAP = "\x1b[?7l"
+ENABLE_AUTOWRAP = "\x1b[?7h"
 
 
 class TerminalSession:
@@ -73,7 +76,7 @@ class TerminalSession:
             tty.setcbreak(self.fd)
 
         sys.stdout.write(
-            CLEAR_SCREEN + HOME + HIDE_CURSOR + ENABLE_MOUSE
+            CLEAR_SCREEN + HOME + HIDE_CURSOR + DISABLE_AUTOWRAP + ENABLE_MOUSE
         )
         sys.stdout.flush()
         return self
@@ -81,7 +84,9 @@ class TerminalSession:
     def __exit__(self, exc_type, exc, tb):
         # Turn off mouse reporting before restoring the normal terminal.
         try:
-            sys.stdout.write(DISABLE_MOUSE + "\x1b[0m" + SHOW_CURSOR + "\n")
+            sys.stdout.write(
+                DISABLE_MOUSE + ENABLE_AUTOWRAP + "\x1b[0m" + SHOW_CURSOR + "\n"
+            )
             sys.stdout.flush()
         finally:
             if self.old_termios is not None:
@@ -208,27 +213,26 @@ def main() -> None:
                 t = frame_start - started
 
                 term = shutil.get_terminal_size((100, 35))
-                # Reserve the final column to avoid terminal auto-wrap and
-                # reserve two rows for the status line / terminal edge.
-                cols = max(40, min(168, term.columns - 1))
-                rows = max(18, min(74, term.lines - 2))
+                # Use the entire terminal viewport. Auto-wrap is disabled
+                # during the session so the final column cannot scroll the screen.
+                cols = max(1, term.columns)
+                rows = max(1, term.lines)
 
                 if engine is None or engine_size != (cols, rows):
                     engine = CrimsonEyeEngine(cols=cols, rows=rows)
                     engine_size = (cols, rows)
                     sys.stdout.write(CLEAR_SCREEN)
 
-                # Read all events accumulated since the previous frame.
                 for event in input_reader.poll():
                     if event[0] == "key":
                         key = event[1]
-                        if key in ("q", "ESC", "\x03"):
-                            return
                         if key == " ":
                             blink_t = 0.0
+                            next_blink = t + 3.4 + (math.sin(t * 2.1) + 1.0) * 1.3
                         elif key == "g":
                             glitch_pulse = 1.0
-
+                        elif key == "ESC":
+                            return
                     elif event[0] == "mouse":
                         button, mouse_col, mouse_row, terminator = event[1:]
 
@@ -268,8 +272,8 @@ def main() -> None:
                     t, yaw, pitch, pupil, lid, threat, glitch=glitch_pulse
                 )
 
-                # ANSI true-color rendering. Group adjacent glyphs with the
-                # same quantized RGB value to keep terminal output efficient.
+                # ANSI true-color rendering fills every visible terminal cell.
+                # Group adjacent glyphs with matching RGB values for efficiency.
                 out = [HOME]
                 for r in range(rows):
                     current_rgb = None
@@ -290,15 +294,6 @@ def main() -> None:
                     if r != rows - 1:
                         line.append("\r\n")
                     out.append("".join(line))
-
-                out.append("\r\n\x1b[K")
-                out.append(
-                    "\x1b[38;2;190;35;52m CRIMSON EYE \x1b[0m"
-                    "\x1b[38;2;135;135;135m"
-                    "  Mouse: gaze  |  Space: blink  |  G: glitch  |  Q/Esc: quit"
-                    "\x1b[0m"
-                )
-                out.append("\x1b[K")
                 sys.stdout.write("".join(out))
                 sys.stdout.flush()
 
